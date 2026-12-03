@@ -43,3 +43,9 @@ Template: typed cell backend plus a ce-design web page signed in by ce-net ident
 - Test: `cargo test`.
 
 Made by cell.forge `new-cell web.template`.
+
+## Licence
+
+Free and open for everyone, with no restrictions beyond keeping the notices. Dual-licensed under either of
+[Apache License 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT), at your option (`MIT OR Apache-2.0`).
+Contributions are dual-licensed the same way, see [CONTRIBUTING.md](CONTRIBUTING.md).
