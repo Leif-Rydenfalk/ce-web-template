@@ -22,10 +22,10 @@ async fn serve(rights: &'static [&'static str]) -> std::net::SocketAddr {
 async fn ops_and_refusal() {
     let c = Client::<WebTemplate>::connect(serve(&["web.template:health", "web.template:run", "web.template:spawn", "web.template:instances", "web.template:stop", "web.template:deploy", "web.template:bench"]).await, vec![]).await.unwrap();
     assert!(c.call::<HealthOp>(&()).await.unwrap().ok);
-    assert_eq!(c.call::<Run>(&RunReq { input: "x".into() }).await.unwrap(), Ok(RunResp { output: "x".into(), refs: vec![Ref { label: "input".into(), kind: "cell".into(), to: "web.template/Run".into() }] }));
+    assert_eq!(c.call::<Run>(&RunReq { input: "list".into() }).await.unwrap(), Ok(RunResp { output: String::new(), refs: vec![Ref { label: "your note board".into(), kind: "cell".into(), to: "web.template/Run".into() }] }));
     assert_eq!(c.call::<Run>(&RunReq { input: String::new() }).await.unwrap(), Err(RunError::Invalid("empty input".into())));
     let c = Client::<WebTemplate>::connect(serve(&["web.template:health"]).await, vec![]).await.unwrap();
-    assert!(matches!(c.call::<Run>(&RunReq { input: "x".into() }).await, Err(WireError::Refused(_))));
+    assert!(matches!(c.call::<Run>(&RunReq { input: "list".into() }).await, Err(WireError::Refused(_))));
     assert!(matches!(c.call::<CellSpawn>(&SpawnReq { node: String::new(), n: 1 }).await, Err(WireError::Refused(_))));
 }
 

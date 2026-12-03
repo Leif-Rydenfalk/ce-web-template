@@ -3,6 +3,7 @@
 //! Serves many callers (ce-fleet standards/cells-serve-many.md). Every call is scoped to the caller's key, which
 //! ce-gate verified and put in `Caller.name`. State and limits are keyed by that owner. There is no default owner,
 //! no home path and no person's name in this code, and settings come from the deployment's environment.
+pub mod web;
 use web_template_api::*;
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -63,11 +64,13 @@ struct Slot {
 pub struct Cell {
     cfg: Config,
     owners: Mutex<HashMap<Owner, Slot>>,
+    /// The template's example state: one note board per owner (swap for state.store when it must survive a restart).
+    boards: Mutex<HashMap<Owner, Vec<String>>>,
 }
 
 impl Cell {
     pub fn new(cfg: Config) -> Cell {
-        Cell { cfg, owners: Mutex::new(HashMap::new()) }
+        Cell { cfg, owners: Mutex::new(HashMap::new()), boards: Mutex::new(HashMap::new()) }
     }
 
     /// The one function, for one caller.
@@ -77,8 +80,28 @@ impl Cell {
         if r.input.is_empty() {
             return Err(RunError::Invalid("empty input".into()));
         }
-        // every shown value names its source (ce-ref, tests/refs.rs): this output is the caller's own input
-        Ok(RunResp { output: r.input, refs: vec![Ref { label: "input".into(), kind: "cell".into(), to: "web.template/Run".into() }] })
+        // the example function: a private note board per caller. `add <text>` appends, `list` shows, `clear` empties.
+        let mut boards = self.boards.lock().unwrap_or_else(|e| e.into_inner());
+        let board = boards.entry(owner).or_default();
+        let (cmd, rest) = r.input.split_once(' ').unwrap_or((r.input.as_str(), ""));
+        let output = match cmd {
+            "add" if !rest.trim().is_empty() => {
+                if board.len() >= 100 {
+                    return Err(RunError::Limited("100 notes per caller".into()));
+                }
+                board.push(rest.trim().chars().take(500).collect());
+                format!("added; {} note(s)", board.len())
+            }
+            "add" => return Err(RunError::Invalid("add needs text".into())),
+            "clear" => {
+                board.clear();
+                "cleared".into()
+            }
+            "list" => board.join("\n"),
+            _ => return Err(RunError::Invalid("commands: add <text> | list | clear".into())),
+        };
+        // every shown value names its source (ce-ref, tests/refs.rs)
+        Ok(RunResp { output, refs: vec![Ref { label: "your note board".into(), kind: "cell".into(), to: "web.template/Run".into() }] })
     }
 
     /// Calls this owner made in the current minute.

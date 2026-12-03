@@ -1,0 +1,9 @@
+# web.template: the per-op hashes callers of this version rely on. Kept by ce_wire::check_lock in cargo test; commit it.
+version 1
+1 HealthOp 392f92a9b296c197
+2 Run cd0d8adc5a24f26c
+900 CellSpawn 5e446848fce13dd2
+901 CellInstances faf226888621b429
+902 CellStop a9781329efa6943f
+903 CellDeploy 2563a007d70a8c82
+904 CellBench 509258522aa509b5

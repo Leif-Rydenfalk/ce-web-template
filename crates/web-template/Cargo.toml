@@ -5,6 +5,7 @@ edition = "2021"
 description = "The web.template cell: Template: typed cell backend plus a ce-design web page signed in by ce-net identity (copy me for a twin project)"
 
 [dependencies]
+gate-person = { git = "https://github.com/Leif-Rydenfalk/gate-person", rev = "89c84bd4ebb9aeaa4b9f18799d1b2944f649a534" }
 web-template-api = { path = "../web-template-api" }
 # std threads, no async runtime: one thread per process at rest (blocking::Server); add tokio only when the cell needs async I/O
 ce-wire = { git = "https://github.com/Leif-Rydenfalk/rust-stack", rev = "5225209", default-features = false, features = ["blocking-door"] }

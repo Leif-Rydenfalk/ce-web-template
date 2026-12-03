@@ -5,7 +5,7 @@ use web_template::{Cell, Config, Owner};
 use std::sync::Arc;
 
 fn run(c: &Cell, who: &str) -> Result<RunResp, RunError> {
-    c.run(who, RunReq { input: "x".into() })
+    c.run(who, RunReq { input: "list".into() })
 }
 
 #[test]

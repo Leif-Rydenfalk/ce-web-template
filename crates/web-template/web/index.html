@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070807">
+<title>Web Template</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<style>
+  main{max-width:640px;margin:0 auto;padding:56px 16px 40px}
+  .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font:400 12px var(--mono)}
+  .row:last-child{border-bottom:0}
+  form{display:flex;gap:6px;margin-top:12px}
+  input{flex:1;min-width:0;background:var(--well);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);padding:9px 10px;font:400 13px var(--mono)}
+  input:focus-visible{outline:1px solid var(--acc)}
+  #who{font:500 10.5px var(--mono);color:var(--ink-2);letter-spacing:.08em}
+  .muted{color:var(--ink-2);font:400 12px var(--mono)}
+</style>
+</head>
+<body>
+<main>
+  <div class="crumb">Template / <b>Notes</b> / <span id="who">signing in</span></div>
+  <h1 class="display">Web template.</h1>
+  <p class="muted">A typed cell behind a page. You are signed in by your ce-net identity; your notes belong to you and are read by the cell op <b>web.template Run</b>.</p>
+  <section class="glass ticks" style="padding:14px;margin-top:14px" aria-live="polite">
+    <div class="crumb">Your notes</div>
+    <div id="list"><div class="muted" style="padding:10px 0">Nothing yet. Add one below.</div></div>
+    <form id="f"><input id="t" placeholder="a note" maxlength="500" autocomplete="off" aria-label="note"><button class="btn primary" type="submit">Add</button></form>
+    <div id="err" class="muted" style="color:var(--bad);margin-top:8px"></div>
+  </section>
+  <div class="pills" role="group" aria-label="Theme" style="margin-top:14px"><button id="th" aria-pressed="false">LIGHT</button></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const run = async input => {
+  const r = await fetch('api/run', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({input})});
+  const j = await r.json().catch(()=>({error:'bad answer'}));
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j.output;
+};
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function refresh() {
+  const out = await run('list');
+  $('list').innerHTML = out ? out.split('\n').map(n => `<div class="row"><span>${esc(n)}</span></div>`).join('') : '<div class="muted" style="padding:10px 0">Nothing yet. Add one below.</div>';
+}
+(async () => {
+  try {
+    const me = await (await fetch('api/me')).json();
+    if (!me.person) { $('who').textContent = 'signed out'; $('err').textContent = 'Sign in with your ce-net identity (the gate in front of this page does it), then reload.'; return; }
+    $('who').textContent = me.person;
+    await refresh();
+  } catch (e) { $('err').textContent = String(e.message || e); }
+})();
+$('f').onsubmit = async e => {
+  e.preventDefault(); $('err').textContent = '';
+  try { await run('add ' + $('t').value); $('t').value = ''; await refresh(); } catch (x) { $('err').textContent = x.message; }
+};
+let theme = 'dark';
+try { theme = localStorage.getItem('ce-theme') || 'dark'; } catch (e) {}
+const setTheme = t => { document.documentElement.dataset.theme = t; $('th').textContent = t === 'dark' ? 'LIGHT' : 'DARK'; $('th').setAttribute('aria-pressed', t === 'light'); try { localStorage.setItem('ce-theme', t); } catch (e) {} };
+setTheme(theme); $('th').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+</script>
+</body>
+</html>

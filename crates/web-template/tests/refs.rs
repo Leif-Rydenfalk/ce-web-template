@@ -6,5 +6,5 @@ use web_template::{Cell, Config};
 #[test]
 fn every_shown_value_has_a_ref() {
     let c = Cell::new(Config::default());
-    ce_ref::assert_sourced(&c.run("aa", RunReq { input: "x".into() }).unwrap());
+    ce_ref::assert_sourced(&c.run("aa", RunReq { input: "list".into() }).unwrap());
 }

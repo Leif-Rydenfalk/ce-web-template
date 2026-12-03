@@ -9,7 +9,16 @@ fn serve() -> Result<(), String> {
     let started = Instant::now();
     let gate = ce_gate::Gate::<WebTemplate>::new(me.node_id(), ce_gate::mesh_roots()).into_fn();
     // one Cell for every caller; each call is scoped to the key the gate verified (standards/cells-serve-many.md)
-    let cell = web_template::Cell::new(web_template::Config::from_env());
+    let cell = std::sync::Arc::new(web_template::Cell::new(web_template::Config::from_env()));
+    // the web side: loopback HTTP, signed in by the gate (ce-net identity), calls the same Cell
+    let http = std::env::var("WEB_TEMPLATE_HTTP").unwrap_or_else(|_| "127.0.0.1:8830".into());
+    let web_cell = cell.clone();
+    std::thread::spawn(move || {
+        if let Err(e) = web_template::web::serve(&http, web_cell) {
+            eprintln!("web-template http: {e}");
+            std::process::exit(1)
+        }
+    });
     Server::<WebTemplate>::new(gate)
         .on::<HealthOp, _>(move |_: (), _| Ok(Health { ok: true, version: env!("CARGO_PKG_VERSION").into(), uptime_s: started.elapsed().as_secs() }))
         .on::<Run, _>(move |r: RunReq, c: &ce_wire::Caller| Ok(cell.run(&c.name, r)))
